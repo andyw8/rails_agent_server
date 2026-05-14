@@ -38,6 +38,16 @@ class TestRailsAgentServer < Minitest::Test
     assert_equal @log_path, @server.log_path
   end
 
+  def test_default_idle_timeout
+    server = RailsAgentServer::Server.new
+    assert_equal RailsAgentServer::Server::DEFAULT_IDLE_TIMEOUT, server.idle_timeout
+  end
+
+  def test_custom_idle_timeout
+    server = RailsAgentServer::Server.new(idle_timeout: 300)
+    assert_equal 300, server.idle_timeout
+  end
+
   def test_server_not_running_initially
     refute @server.running?
   end
