@@ -122,6 +122,28 @@ class TestRailsAgentServer < Minitest::Test
     assert_equal "Debug\nError: test", response
   end
 
+  def test_with_readonly_protection_yields_when_activerecord_not_defined
+    # In the unit test context ActiveRecord is not loaded, so the block runs directly
+    result = @server.send(:with_readonly_protection) { 42 }
+    assert_equal 42, result
+  end
+
+  def test_with_readonly_protection_uses_while_preventing_writes_when_activerecord_defined
+    fake_ar = Module.new do
+      def self.while_preventing_writes
+        yield
+      end
+    end
+    Object.const_set(:ActiveRecord, Module.new)
+    ActiveRecord.const_set(:Base, fake_ar)
+
+    called = false
+    @server.send(:with_readonly_protection) { called = true }
+    assert called
+  ensure
+    Object.send(:remove_const, :ActiveRecord) if Object.const_defined?(:ActiveRecord)
+  end
+
   def test_find_rails_root_returns_nil_when_not_in_rails
     server = @server
     # Save current dir

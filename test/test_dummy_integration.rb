@@ -33,25 +33,10 @@ class TestDummyIntegration < Minitest::Test
     assert_equal "0", result
   end
 
-  def test_server_creates_record
-    result = `bundle exec #{@rails_agent_server} 'User.create!(name: "Test", email: "test@example.com"); User.count' 2>&1`.strip
+  def test_server_blocks_write_operations
+    result = `bundle exec #{@rails_agent_server} 'User.create!(name: "Test", email: "test@example.com")' 2>&1`.strip
     result = result.split("\n").last
-    assert_equal "1", result
-  end
-
-  def test_server_persists_data_across_requests
-    # Create a user
-    `bundle exec #{@rails_agent_server} 'User.create!(name: "Alice", email: "alice@example.com")' 2>&1`
-
-    # Query in a separate request
-    count = `bundle exec #{@rails_agent_server} 'User.count' 2>&1`.strip
-    count = count.split("\n").last
-    assert_equal "1", count
-
-    # Query specific user
-    result = `bundle exec #{@rails_agent_server} 'User.first.name' 2>&1`.strip
-    result = result.split("\n").last
-    assert_equal '"Alice"', result
+    assert_includes result, "ActiveRecord::ReadOnlyError"
   end
 
   def test_server_status_command
