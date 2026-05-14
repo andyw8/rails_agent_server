@@ -6,12 +6,15 @@ require "stringio"
 
 module RailsAgentServer
   class Server
-    attr_reader :socket_path, :pid_path, :log_path
+    attr_reader :socket_path, :pid_path, :log_path, :idle_timeout
 
-    def initialize(socket_path: nil, pid_path: nil, log_path: nil)
+    DEFAULT_IDLE_TIMEOUT = 15 * 60 # 15 minutes
+
+    def initialize(socket_path: nil, pid_path: nil, log_path: nil, idle_timeout: DEFAULT_IDLE_TIMEOUT)
       @socket_path = socket_path || default_socket_path
       @pid_path = pid_path || default_pid_path
       @log_path = log_path || default_log_path
+      @idle_timeout = idle_timeout
     end
 
     def start
@@ -24,7 +27,7 @@ module RailsAgentServer
 
       pid = spawn(
         RbConfig.ruby, *load_path_args, "-r", "rails_agent_server/server",
-        "-e", "RailsAgentServer::Server.new(socket_path: '#{socket_path}', pid_path: '#{pid_path}', log_path: '#{log_path}').run",
+        "-e", "RailsAgentServer::Server.new(socket_path: '#{socket_path}', pid_path: '#{pid_path}', log_path: '#{log_path}', idle_timeout: #{@idle_timeout}).run",
         out: log_path, err: log_path
       )
       Process.detach(pid)
@@ -88,9 +91,17 @@ module RailsAgentServer
       setup_signal_handlers
       at_exit { cleanup_files }
 
+      last_request_at = Time.now
+
       loop do
-        client = server.accept
-        handle_client(client)
+        if server.wait_readable(@idle_timeout)
+          client = server.accept
+          last_request_at = Time.now
+          handle_client(client)
+        elsif Time.now - last_request_at >= @idle_timeout
+          $stdout.puts "Rails agent server shutting down after #{@idle_timeout}s idle"
+          exit
+        end
       end
     rescue => e
       warn "Server error: #{e.class}: #{e.message}"

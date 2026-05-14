@@ -203,6 +203,10 @@ If not in a Rails directory, files are created in `/tmp/`.
 - **Subsequent requests**: Almost instant (no boot overhead)
 - **Memory**: One Rails process running in background (~200-500MB depending on your app)
 
+## Idle Shutdown
+
+The server automatically shuts down after 15 minutes of inactivity to avoid leaving a Rails process running indefinitely. The next request will auto-start it again.
+
 ## When to Restart
 
 You should restart the server when:
