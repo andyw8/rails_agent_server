@@ -38,6 +38,16 @@ class TestRailsAgentServer < Minitest::Test
     assert_equal @log_path, @server.log_path
   end
 
+  def test_run_sets_process_title
+    called_with = nil
+    Process.stub(:setproctitle, ->(title) { called_with = title; raise "stop" }) do
+      @server.stub(:load_rails_environment, nil) do
+        @server.run rescue nil
+      end
+    end
+    assert_equal "rails_agent_server", called_with
+  end
+
   def test_server_not_running_initially
     refute @server.running?
   end

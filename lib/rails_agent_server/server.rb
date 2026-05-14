@@ -77,6 +77,7 @@ module RailsAgentServer
     end
 
     def run
+      Process.setproctitle("rails_agent_server")
       load_rails_environment
 
       FileUtils.rm_f(socket_path)
