@@ -1,6 +1,6 @@
 # Rails Agent Server
 
-A persistent Rails server for AI agents that avoids boot overhead for repeated queries. Intended for AI agents like Claude Code that need fast Rails runner access without waiting for Rails to boot on every request.
+A persistent Rails server for AI agents that avoids boot overhead for repeated queries. Intended for use in local development environments by AI agents like Claude Code that need fast Rails runner access without waiting for Rails to boot on every request.
 
 ## Why This Gem?
 
