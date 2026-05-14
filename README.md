@@ -215,6 +215,14 @@ You should restart the server when:
 rails_agent_server restart
 ```
 
+## Safety
+
+All code executed by the server runs inside `ActiveRecord::Base.while_preventing_writes`, which raises `ActiveRecord::ReadOnlyError` if any database write is attempted. This protects against accidental mutations when the server is used for read-only queries against production or staging databases.
+
+This approach is inspired by [rails/rails#57156](https://github.com/rails/rails/pull/57156), which proposes a `rails query` command with similar read-only enforcement for agent use cases.
+
+Note that this protection applies only at the ActiveRecord level — non-database side effects (file writes, HTTP requests, etc.) are not prevented.
+
 ## Limitations
 
 - **Single agent only**: The server processes one request at a time. Multiple agents or concurrent requests will be unpredictable due to shared state in the persistent session. Spring's fork-based approach handles concurrent requests safely by isolating each in its own process.

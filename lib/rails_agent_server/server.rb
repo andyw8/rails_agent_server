@@ -204,7 +204,7 @@ module RailsAgentServer
       begin
         old_stdout = $stdout
         $stdout = output
-        result = eval(code, TOPLEVEL_BINDING) # rubocop:disable Security/Eval
+        result = with_readonly_protection { eval(code, TOPLEVEL_BINDING) } # rubocop:disable Security/Eval
         $stdout = old_stdout
       rescue => e
         $stdout = old_stdout
@@ -217,6 +217,14 @@ module RailsAgentServer
     rescue => e
       client.write("Server error: #{e.class}: #{e.message}")
       client.close
+    end
+
+    def with_readonly_protection(&block)
+      if defined?(ActiveRecord::Base)
+        ActiveRecord::Base.while_preventing_writes(&block)
+      else
+        yield
+      end
     end
 
     def format_error(exception)
